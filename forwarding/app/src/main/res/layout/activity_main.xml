@@ -1,0 +1,314 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#FF0A1018"
+    android:padding="20dp">
+
+    <!-- 标题 -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Navi服务端"
+        android:textSize="22sp"
+        android:textColor="#FFFFFF"
+        android:textStyle="bold"
+        android:layout_marginBottom="4dp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="监听高德广播 → TCP转发给接收端"
+        android:textSize="14sp"
+        android:textColor="#8899AA"
+        android:layout_marginBottom="16dp" />
+
+    <!-- 状态卡片 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@drawable/status_card_bg"
+        android:padding="14dp"
+        android:layout_marginBottom="10dp">
+
+        <TextView
+            android:id="@+id/tvStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="○ 服务未运行"
+            android:textSize="17sp"
+            android:textColor="#8899AA"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvIpAddress"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="本机IP: 获取中..."
+            android:textSize="14sp"
+            android:textColor="#00D2FF"
+            android:layout_marginTop="6dp" />
+
+        <TextView
+            android:id="@+id/tvClientCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="等待接收端连接..."
+            android:textSize="14sp"
+            android:textColor="#8899AA"
+            android:layout_marginTop="4dp"
+            android:maxLines="2" />
+    </LinearLayout>
+
+    <!-- 数据状态+发送频率 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@drawable/status_card_bg"
+        android:padding="14dp"
+        android:layout_marginBottom="10dp">
+
+        <TextView
+            android:id="@+id/tvDataStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="○ 等待高德导航数据..."
+            android:textSize="14sp"
+            android:textColor="#8899AA" />
+
+        <TextView
+            android:id="@+id/tvLastUpdate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="最后数据: --"
+            android:textSize="12sp"
+            android:textColor="#6B7B8D"
+            android:layout_marginTop="4dp" />
+
+        <TextView
+            android:id="@+id/tvSendFreq"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="高德广播: 0次 | TCP发送: 0次"
+            android:textSize="12sp"
+            android:textColor="#FFB84D"
+            android:layout_marginTop="4dp"
+            android:maxLines="2" />
+    </LinearLayout>
+
+    <!-- 导航数据预览 -->
+    <LinearLayout
+        android:id="@+id/layoutDataPreview"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@drawable/status_card_bg"
+        android:padding="14dp"
+        android:layout_marginBottom="10dp"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="导航数据预览"
+            android:textSize="13sp"
+            android:textColor="#00D2FF"
+            android:textStyle="bold"
+            android:layout_marginBottom="6dp" />
+
+        <TextView
+            android:id="@+id/tvPreviewRoad"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="当前道路: ---"
+            android:textSize="13sp"
+            android:textColor="#FFFFFF" />
+
+        <TextView
+            android:id="@+id/tvPreviewNext"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="下一道路: ---"
+            android:textSize="13sp"
+            android:textColor="#FFFFFF"
+            android:layout_marginTop="2dp" />
+
+        <TextView
+            android:id="@+id/tvPreviewDist"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="剩余距离: ---"
+            android:textSize="12sp"
+            android:textColor="#8899AA"
+            android:layout_marginTop="2dp" />
+
+        <TextView
+            android:id="@+id/tvPreviewSpeed"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="速度/限速: ---"
+            android:textSize="12sp"
+            android:textColor="#8899AA"
+            android:layout_marginTop="2dp" />
+
+        <TextView
+            android:id="@+id/tvPreviewIcon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="转向图标: ---"
+            android:textSize="12sp"
+            android:textColor="#6B7B8D"
+            android:layout_marginTop="2dp" />
+
+        <!-- 车道线/TMC预览分隔 -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#1AFFFFFF"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="6dp" />
+
+        <TextView
+            android:id="@+id/tvPreviewLane"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="车道线: ---"
+            android:textSize="13sp"
+            android:textColor="#00D2FF" />
+
+        <TextView
+            android:id="@+id/tvPreviewTmc"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="路况TMC: ---"
+            android:textSize="12sp"
+            android:textColor="#8899AA"
+            android:layout_marginTop="2dp"
+            android:maxLines="3" />
+
+        <TextView
+            android:id="@+id/tvPreviewLaneActive"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="推荐车道: ---"
+            android:textSize="12sp"
+            android:textColor="#FFB84D"
+            android:layout_marginTop="2dp" />
+    </LinearLayout>
+
+    <!-- 设置开关 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@drawable/status_card_bg"
+        android:padding="10dp"
+        android:layout_marginBottom="8dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="开机自启"
+            android:textSize="14sp"
+            android:textColor="#CCD6E0" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switchAutoStart"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="16dp"
+            android:thumbTint="#555555"
+            android:trackTint="#333333" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="保活"
+            android:textSize="14sp"
+            android:textColor="#CCD6E0" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switchKeepAlive"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:thumbTint="#555555"
+            android:trackTint="#333333" />
+
+    </LinearLayout>
+
+    <!-- 按钮行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginBottom="8dp">
+
+        <Button
+            android:id="@+id/btnToggle"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="2"
+            android:text="启动服务"
+            android:textSize="16sp"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#00D2FF" />
+
+        <Button
+            android:id="@+id/btnLogToggle"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:text="日志:关闭"
+            android:textSize="14sp"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#555555"
+            android:layout_marginStart="8dp" />
+    </LinearLayout>
+
+    <!-- 日志区域 -->
+    <ScrollView
+        android:id="@+id/scrollLog"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="#FF050D16"
+        android:layout_marginBottom="8dp">
+
+        <TextView
+            android:id="@+id/tvLog"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="8dp"
+            android:text=""
+            android:textSize="11sp"
+            android:textColor="#6B7B8D"
+            android:fontFamily="monospace"
+            android:lineSpacingExtra="2dp" />
+    </ScrollView>
+
+    <!-- 使用说明 + 作者 -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="说明：启动服务后可通过UDP自动发现，接收端点击搜索可自动配对\n接收端无需手动输入IP。同一WiFi下即可自动连接。"
+        android:textSize="11sp"
+        android:textColor="#6B7B8D"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="4dp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="作者：小可 | xiaoke.name"
+        android:textSize="11sp"
+        android:textColor="#445566"
+        android:layout_gravity="center"
+        android:alpha="0.7" />
+
+</LinearLayout>

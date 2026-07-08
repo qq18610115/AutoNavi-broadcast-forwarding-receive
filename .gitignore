@@ -1,0 +1,41 @@
+# Android
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+*.log
+*.hprof
+
+# Gradle
+.gradle/
+build/
+*/build/
+local.properties
+
+# IDE
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Signed
+*.jks
+*.keystore
+
+# Logs
+*.log
+hs_err_*.log
+replay_*.log
+
+# Project-specific
+.codebuddy/
+BYDDashboard/
+界面参考图.png
