@@ -2,7 +2,8 @@
 
 一套完整的 Android 应用方案，用于将高德地图车机版的导航广播数据通过局域网实时转发到其他设备，实现跨设备导航信息同步（如车机 → 仪表盘）。
 
-> **作者**: 小可 | [xiaoke.name](https://xiaoke.name)  
+> **作者**: 小可 | [xiaoke.name](https://xiaoke.name)
+> **测试包下载地址**: https://pan.xunlei.com/s/VOx-qIfx_So08vWJfiyc2VysA1?pwd=xy3c#
 > **适用场景**: 比亚迪 DiLink 车机、Android 车机等  
 > **最低 Android 版本**: 5.0 (API 21) | **目标 SDK**: 34
 
