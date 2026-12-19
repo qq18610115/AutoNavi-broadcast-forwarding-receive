@@ -136,6 +136,7 @@ class BleGattServer(
                 } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                     clients.remove(device)
                 }
+                Unit
             }
             val count = connectedClientCount()
             onClientCountChanged(count)
