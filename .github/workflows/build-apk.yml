@@ -12,41 +12,47 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - name: Locate forwarding project
+        id: locate
+        run: |
+          ROOT="$GITHUB_WORKSPACE/forwarding"
+          if [ -f "$ROOT/settings.gradle.kts" ] || [ -f "$ROOT/settings.gradle" ]; then
+            DIR="$ROOT"
+          else
+            SG=$(find "$GITHUB_WORKSPACE" -maxdepth 6 $$ -name "settings.gradle" -o -name "settings.gradle.kts" $$ -not -path "*/build/*" | head -n 1)
+            if [ -z "$SG" ]; then
+              echo "::error::settings.gradle(.kts) not found"
+              exit 1
+            fi
+            DIR=$(dirname "$SG")
+          fi
+          VER=""
+          PROP="$DIR/gradle/wrapper/gradle-wrapper.properties"
+          if [ -f "$PROP" ]; then
+            VER=$(sed -n 's/.*gradle-$$[0-9][0-9.]*\(-[a-z0-9]*$$\?\)-bin\.zip.*/\1/p' "$PROP" | head -n 1)
+          fi
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+          echo "gradle=${VER:-8.7}" >> "$GITHUB_OUTPUT"
+          echo "Android project: $DIR, Gradle version: ${VER:-8.7}"
+
       - name: Set up JDK 17
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Locate forwarding project
-        id: locate
-        run: |
-          SG=$(find "$GITHUB_WORKSPACE" -maxdepth 6 $$ -name "settings.gradle" -o -name "settings.gradle.kts" $$ -not -path "*/build/*" | grep -i forward | head -n 1)
-          if [ -z "$SG" ]; then
-            SG=$(find "$GITHUB_WORKSPACE" -maxdepth 6 $$ -name "settings.gradle" -o -name "settings.gradle.kts" $$ -not -path "*/build/*" | head -n 1)
-          fi
-          if [ -z "$SG" ]; then
-            echo "::error::settings.gradle not found — forwarding 工程源码不在仓库里"
-            exit 1
-          fi
-          DIR=$(dirname "$SG")
-          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
-          echo "Android project found at: $DIR"
-
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: ${{ steps.locate.outputs.gradle }}
 
       - name: Build Debug APK
         working-directory: ${{ steps.locate.outputs.dir }}
-        run: |
-          if [ -f gradlew ]; then chmod +x gradlew; ./gradlew assembleDebug; else gradle assembleDebug; fi
+        run: gradle assembleDebug
 
       - name: Build Release APK
         working-directory: ${{ steps.locate.outputs.dir }}
-        run: |
-          if [ -f gradlew ]; then ./gradlew assembleRelease; else gradle assembleRelease; fi
+        run: gradle assembleRelease
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
