@@ -1,12 +1,14 @@
 package com.byd.naviproxy
 
 import android.content.*
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.util.Log
 import android.view.View
 import android.widget.*
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import androidx.lifecycle.lifecycleScope
@@ -24,6 +26,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var tvStatus: TextView
     private lateinit var tvIpAddress: TextView
+    private lateinit var tvBleStatus: TextView
     private lateinit var tvClientCount: TextView
     private lateinit var tvDataStatus: TextView
     private lateinit var tvLastUpdate: TextView
@@ -69,22 +72,40 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val blePermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            startProxyService()
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         initViews()
 
+        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE) ||
+            BleGattServer.hasRequiredPermissions(this)
+        ) {
+            startProxyService()
+        } else {
+            blePermissionLauncher.launch(BleGattServer.requiredPermissions())
+        }
+    }
+
+    private fun startProxyService() {
         val intent = Intent(this, NaviServerService::class.java).apply {
             action = NaviServerService.ACTION_START
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
         else startService(intent)
-        bindService(Intent(this, NaviServerService::class.java), serviceConnection, Context.BIND_AUTO_CREATE)
+        if (!isBound) {
+            bindService(Intent(this, NaviServerService::class.java), serviceConnection, Context.BIND_AUTO_CREATE)
+        }
     }
 
     private fun initViews() {
         tvStatus = findViewById(R.id.tvStatus)
         tvIpAddress = findViewById(R.id.tvIpAddress)
+        tvBleStatus = findViewById(R.id.tvBleStatus)
         tvClientCount = findViewById(R.id.tvClientCount)
         tvDataStatus = findViewById(R.id.tvDataStatus)
         tvLastUpdate = findViewById(R.id.tvLastUpdate)
@@ -165,6 +186,24 @@ class MainActivity : AppCompatActivity() {
             }
         }
         lifecycleScope.launch {
+            naviService?.bleStatus?.collectLatest { status ->
+                updateBleStatus(status, naviService?.bleClientCount?.value ?: 0)
+            }
+        }
+        lifecycleScope.launch {
+            naviService?.bleClientCount?.collectLatest { count ->
+                updateBleStatus(naviService?.bleStatus?.value ?: BleGattServer.Status.STOPPED, count)
+            }
+        }
+        lifecycleScope.launch {
+            naviService?.bleStatusMessage?.collectLatest { message ->
+                if (!message.isNullOrEmpty()) {
+                    tvBleStatus.text = "BLE: $message"
+                    tvBleStatus.setTextColor(android.graphics.Color.parseColor("#FFB84D"))
+                }
+            }
+        }
+        lifecycleScope.launch {
             naviService?.lastDiscoveryIp?.collectLatest { ip ->
                 if (ip != null) {
                     tvClientCount.text = "已配对: $ip (UDP发现)"
@@ -189,6 +228,23 @@ class MainActivity : AppCompatActivity() {
                 updateSendFreq()
             }
         }
+    }
+
+    private fun updateBleStatus(status: BleGattServer.Status, clientCount: Int) {
+        val (text, color) = when (status) {
+            BleGattServer.Status.STOPPED ->
+                "BLE: 未运行" to "#8899AA"
+            BleGattServer.Status.STARTING ->
+                "BLE: 正在启动" to "#FFB84D"
+            BleGattServer.Status.ADVERTISING ->
+                "BLE: 广播中，等待接收端" to "#00D2FF"
+            BleGattServer.Status.CONNECTED ->
+                "BLE: 已连接 $clientCount 个接收端" to "#00FF88"
+            BleGattServer.Status.ERROR ->
+                "BLE: 不可用" to "#FF4444"
+        }
+        tvBleStatus.text = text
+        tvBleStatus.setTextColor(android.graphics.Color.parseColor(color))
     }
 
     private fun updateClientDisplay(ips: List<String>) {
@@ -324,7 +380,7 @@ class MainActivity : AppCompatActivity() {
         val service = naviService ?: return
         val amapCount = service.amapReceiveCount
         val tcpCount = service.sendCount
-        tvSendFreq.text = "高德广播: ${amapCount}次 | TCP发送: ${tcpCount}次"
+        tvSendFreq.text = "高德广播: ${amapCount}次 | TCP: ${tcpCount}次 | BLE: ${service.bleSendCount}次"
         if (logMode == 2 && amapCount > 0) {
             val now = System.currentTimeMillis()
             val interval = if (lastSendTime > 0 && now > lastSendTime) "${(now - lastSendTime) / 1000}s前" else "刚刚"

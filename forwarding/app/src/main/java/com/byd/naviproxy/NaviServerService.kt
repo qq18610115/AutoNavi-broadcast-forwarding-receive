@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
  * 导航转发前台服务
  * 负责:
  * 1. 注册/管理高德广播接收器
- * 2. 运行TCP Server等待仪表盘连接
+ * 2. 运行TCP与BLE服务等待仪表盘连接
  * 3. 将高德导航数据实时转发给所有连接的仪表盘
  */
 class NaviServerService : Service() {
@@ -38,6 +38,7 @@ class NaviServerService : Service() {
 
     private val binder = LocalBinder()
     private var tcpServer: TcpServer? = null
+    private var bleGattServer: BleGattServer? = null
     private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var discoveryService: DiscoveryService? = null
 
@@ -51,6 +52,8 @@ class NaviServerService : Service() {
     // 统计 (供MainActivity读取)
     @Volatile
     var sendCount: Long = 0           // 实际TCP发送次数
+    @Volatile
+    var bleSendCount: Long = 0        // 完整BLE导航数据帧发送次数
     @Volatile
     var amapReceiveCount: Long = 0    // 高德广播接收次数
     @Volatile
@@ -71,6 +74,15 @@ class NaviServerService : Service() {
 
     private val _lastDataTime = MutableStateFlow(0L)
     val lastDataTime: StateFlow<Long> = _lastDataTime
+
+    private val _bleStatus = MutableStateFlow(BleGattServer.Status.STOPPED)
+    val bleStatus: StateFlow<BleGattServer.Status> = _bleStatus
+
+    private val _bleStatusMessage = MutableStateFlow<String?>(null)
+    val bleStatusMessage: StateFlow<String?> = _bleStatusMessage
+
+    private val _bleClientCount = MutableStateFlow(0)
+    val bleClientCount: StateFlow<Int> = _bleClientCount
 
     // 高德广播接收器
     private var amapReceiver: AmapNaviReceiver? = null
@@ -101,6 +113,7 @@ class NaviServerService : Service() {
      */
     fun startProxyServer() {
         if (tcpServer?.getStatus() == TcpServer.ServerStatus.RUNNING) {
+            ensureBleTransportStarted()
             Log.d(TAG, "服务器已在运行中")
             return
         }
@@ -120,10 +133,11 @@ class NaviServerService : Service() {
             broadcastChannel.trySend(naviData)
         }
 
-        // 启动发送协程：从冲突通道消费并TCP转发
+        // 启动发送协程：向仍兼容的TCP端和BLE端同时转发
         broadcastJob = serviceScope.launch {
             for (data in broadcastChannel) {
                 tcpServer?.broadcast(data)
+                bleGattServer?.broadcast(data)
             }
         }
 
@@ -161,6 +175,7 @@ class NaviServerService : Service() {
             }
         )
         tcpServer?.start()
+        ensureBleTransportStarted()
 
         // 启动UDP自动发现
         discoveryService = DiscoveryService(
@@ -183,6 +198,8 @@ class NaviServerService : Service() {
         broadcastJob?.cancel()
         broadcastJob = null
         try { broadcastChannel.close() } catch (_: Exception) {}
+        bleGattServer?.stop()
+        bleGattServer = null
         tcpServer?.stop()
         tcpServer = null
         discoveryService?.stop()
@@ -194,10 +211,32 @@ class NaviServerService : Service() {
         _clientIps.value = emptyList()
         _lastDiscoveryIp.value = null
         sendCount = 0
+        bleSendCount = 0
         amapReceiveCount = 0
+        _bleStatus.value = BleGattServer.Status.STOPPED
+        _bleStatusMessage.value = null
+        _bleClientCount.value = 0
 
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
+    }
+
+    private fun ensureBleTransportStarted() {
+        val existing = bleGattServer
+        if (existing != null && existing.status != BleGattServer.Status.ERROR) return
+        existing?.stop()
+
+        val server = BleGattServer(
+            context = applicationContext,
+            onStatusChanged = { status, message ->
+                _bleStatus.value = status
+                _bleStatusMessage.value = message
+            },
+            onClientCountChanged = { count -> _bleClientCount.value = count },
+            onDataSent = { bleSendCount++ }
+        )
+        bleGattServer = server
+        if (!server.start()) bleGattServer = null
     }
 
     private fun registerAmapReceiver() {

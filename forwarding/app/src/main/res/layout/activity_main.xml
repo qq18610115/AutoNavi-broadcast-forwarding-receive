@@ -19,7 +19,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="监听高德广播 → TCP转发给接收端"
+        android:text="监听高德广播 → TCP / BLE 转发给接收端"
         android:textSize="14sp"
         android:textColor="#8899AA"
         android:layout_marginBottom="16dp" />
@@ -50,6 +50,15 @@
             android:textSize="14sp"
             android:textColor="#00D2FF"
             android:layout_marginTop="6dp" />
+
+        <TextView
+            android:id="@+id/tvBleStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="BLE: 初始化中"
+            android:textSize="14sp"
+            android:textColor="#00D2FF"
+            android:layout_marginTop="4dp" />
 
         <TextView
             android:id="@+id/tvClientCount"
@@ -92,7 +101,7 @@
             android:id="@+id/tvSendFreq"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="高德广播: 0次 | TCP发送: 0次"
+            android:text="高德广播: 0次 | TCP: 0次 | BLE: 0次"
             android:textSize="12sp"
             android:textColor="#FFB84D"
             android:layout_marginTop="4dp"
