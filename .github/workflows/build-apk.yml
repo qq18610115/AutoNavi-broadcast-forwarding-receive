@@ -18,32 +18,35 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Locate Android project
+      - name: Locate forwarding project
         id: locate
         run: |
-          GW=$(find "$GITHUB_WORKSPACE" -maxdepth 3 -name gradlew -type f | head -n 1)
-          if [ -z "$GW" ]; then
-            echo "::error::gradlew not found in repository"
+          SG=$(find "$GITHUB_WORKSPACE" -maxdepth 6 $$ -name "settings.gradle" -o -name "settings.gradle.kts" $$ -not -path "*/build/*" | grep -i forward | head -n 1)
+          if [ -z "$SG" ]; then
+            SG=$(find "$GITHUB_WORKSPACE" -maxdepth 6 $$ -name "settings.gradle" -o -name "settings.gradle.kts" $$ -not -path "*/build/*" | head -n 1)
+          fi
+          if [ -z "$SG" ]; then
+            echo "::error::settings.gradle not found — forwarding 工程源码不在仓库里"
             exit 1
           fi
-          DIR=$(dirname "$GW")
+          DIR=$(dirname "$SG")
           echo "dir=$DIR" >> "$GITHUB_OUTPUT"
           echo "Android project found at: $DIR"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
-
-      - name: Make gradlew executable
-        working-directory: ${{ steps.locate.outputs.dir }}
-        run: chmod +x gradlew
+        with:
+          gradle-version: '8.7'
 
       - name: Build Debug APK
         working-directory: ${{ steps.locate.outputs.dir }}
-        run: ./gradlew assembleDebug
+        run: |
+          if [ -f gradlew ]; then chmod +x gradlew; ./gradlew assembleDebug; else gradle assembleDebug; fi
 
       - name: Build Release APK
         working-directory: ${{ steps.locate.outputs.dir }}
-        run: ./gradlew assembleRelease
+        run: |
+          if [ -f gradlew ]; then ./gradlew assembleRelease; else gradle assembleRelease; fi
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
